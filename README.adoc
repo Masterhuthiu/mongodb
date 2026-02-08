@@ -1,1 +1,393 @@
 
+= PART I: 📦 MongoDB Sample Data Containerization Portfolio
+:toc:
+:toclevels: 2
+
+== 1. Objective
+
+Build a *portable MongoDB container image* that:
+
+- Contains the `sample_mflix` movie dataset
+- Runs locally with **Podman**
+- Can be pushed to **quay.io** registry
+- Can be started using **Podman Compose**
+
+This demonstrates:
+
+- Containerization
+- Data initialization inside the image
+- Image registry workflow
+- Local orchestration
+
+➡️ A typical *DevOps / Cloud / OpenShift preparation task*.
+
+---
+
+== 2. Required Software
+
+=== Core Tools
+
+==== Podman
+Used for:
+
+- Building container images
+- Running containers
+- Pushing images to a registry
+- Compose orchestration
+
+Check installation:
+
+[source,bash]
+----
+podman --version
+----
+
+==== Podman Compose
+
+Install:
+
+[source,bash]
+----
+pip install podman-compose
+----
+
+Check:
+
+[source,bash]
+----
+podman compose version
+----
+
+==== curl
+
+Used to download the dataset:
+
+[source,bash]
+----
+curl --version
+----
+
+==== Quay.io Account
+
+Required to:
+
+- Store container images
+- Share deployments
+- Use images in Kubernetes / OpenShift
+
+Example username:
+
+----
+cosa199212
+----
+
+---
+
+== 3. Project Structure
+
+[source,text]
+----
+mongodb-portfolio/
+│
+├── Containerfile
+├── movies.json
+└── mongodb.yml
+----
+
+---
+
+== 4. Download MongoDB Sample Dataset
+
+[source,bash]
+----
+curl -L -o movies.json \
+https://raw.githubusercontent.com/neelabalan/mongodb-sample-dataset/main/sample_mflix/movies.json
+----
+
+Expected file size:
+
+----
+~40 MB
+----
+
+---
+
+== 5. Containerfile (Build MongoDB with Data)
+
+Create `Containerfile`:
+
+[source,Dockerfile]
+----
+FROM docker.io/library/mongo:8.0.9
+
+COPY movies.json /movies.json
+
+RUN mkdir -p /data/db \
+    && mongod --dbpath /data/db --fork --logpath /var/log/mongod.log \
+    && mongoimport --db sample_mflix --collection movies --file /movies.json \
+    && mongod --shutdown
+----
+
+=== What this does
+
+- Starts MongoDB during build
+- Imports the dataset
+- Stops MongoDB
+- Saves the database inside the image layer
+
+➡️ The final image already contains **sample data**.
+
+---
+
+== 6. Build Image
+
+[source,bash]
+----
+podman build -t quay.io/cosa199212/mongodb-full-data:v1 .
+----
+
+---
+
+== 7. Push Image to Quay.io
+
+[source,bash]
+----
+podman login quay.io
+podman push quay.io/cosa199212/mongodb-full-data:v1
+----
+
+---
+
+== 8. Run Container for Testing
+
+[source,bash]
+----
+podman run -d -p 27017:27017 --name mongodb-test \
+quay.io/cosa199212/mongodb-full-data:v1
+----
+
+Verify data:
+
+[source,bash]
+----
+podman exec -it mongodb-test mongosh
+----
+
+[source,javascript]
+----
+use sample_mflix
+db.movies.countDocuments()
+----
+
+Expected result:
+
+----
+~23,000 documents
+----
+
+---
+
+== 9. Podman Compose Deployment
+
+Create `mongodb.yml`:
+
+[source,yaml]
+----
+version: "3.9"
+
+services:
+  mongodb:
+    image: quay.io/cosa199212/mongodb-full-data:v1
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    restart: unless-stopped
+----
+
+=== Start with Compose
+
+[source,bash]
+----
+podman compose -f mongodb.yml up -d
+----
+
+=== Stop
+
+[source,bash]
+----
+podman compose -f mongodb.yml down
+----
+
+---
+
+== 10. Full Workflow Commands (Clean Reproduction)
+
+[source,bash]
+----
+podman rm -f mongodb
+
+curl -L -o movies.json \
+https://raw.githubusercontent.com/neelabalan/mongodb-sample-dataset/main/sample_mflix/movies.json
+
+podman build -t quay.io/cosa199212/mongodb-full-data:v1 .
+
+podman push quay.io/cosa199212/mongodb-full-data:v1
+
+podman rm -f mongodb
+
+podman compose -f mongodb.yml up -d
+----
+
+---
+
+== 11. Skills Demonstrated (Portfolio Section)
+
+=== Container & DevOps
+
+- Podman image build
+- Data initialization during build
+- Registry push (**quay.io**)
+- Compose orchestration
+
+=== Database
+
+- MongoDB container deployment
+- Dataset import automation
+- Persistent ready-to-run database image
+
+=== Cloud-Ready
+
+Image reusable in:
+
+- Kubernetes
+- OpenShift
+- CI/CD pipelines  
+
+
+
+
+= PART II: Kubernetes Administration & Cloud-Native Database Deployment
+
+:author: Your Name
+:email: coá199212l@gmail.com
+:revnumber: v1.0
+:toc: left
+:toclevels: 3
+:icons: font
+:source-highlighter: rouge
+
+== 1. Project Overview
+This document summarizes the practical skills applied in managing a **Openshift (CRC) (Kubernetes)** cluster and the professional deployment process for **MongoDB** services. The core focus includes Role-Based Access Control (RBAC) handling, Namespace management, and Data Seeding techniques.
+
+---
+
+== 2. Cluster Administration Skills (Kubernetes Administration)
+
+=== 2.1. Cluster-Admin Privilege Recovery
+In scenarios involving lost access or authentication configuration errors, I perform a direct identity extraction from the Openshift (CRC) Core System.
+
+[source,powershell]
+----
+# Extract high-privilege kubeconfig directly from the Openshift (CRC) system container
+podman cp Openshift (CRC):/var/lib/Openshift (CRC)/resources/kubeadmin/kubeconfig ./kubeconfig-admin
+
+# Set environment variable to apply Admin privileges to the current session
+$env:KUBECONFIG="$(Get-Location)\kubeconfig-admin"
+
+# Identity verification
+oc whoami
+# Expected Output: system:admin
+----
+
+=== 2.2. Resource and Namespace Management
+Application lifecycle management through resource isolation and system cleanup.
+
+* **Legacy Resource Cleanup:**
+[source,powershell]
+----
+oc delete deployment,svc mongodb -n default
+oc delete namespace admin-vui-ve
+----
+
+---
+
+== 3. MongoDB Deployment & Data Engineering
+
+=== 3.1. Infrastructure as Code (IaC)
+Utilizing standard Kubernetes Manifests to ensure consistency and reproducibility of Database services.
+
+[source,powershell]
+----
+# Deploy MongoDB Deployment and Service into the specified Namespace
+oc apply -f K8S/mongodb-k8s.yml -n default
+----
+
+
+
+=== 3.2. Practical Data Seeding Process
+A critical technique for injecting sample data (500 movies) from a physical environment into a containerized instance without rebuilding the Docker image.
+
+[source,powershell]
+----
+# 1. Query the dynamic Pod name via Label Selector
+$POD_NAME = (oc get pods -n default -l app=mongodb -o jsonpath='{.items[0].metadata.name}')
+
+# 2. Transfer the JSON data file to the Pod's temporary directory
+oc cp src/main/docker/DataSample/movies.json ${POD_NAME}:/tmp/movies.json -n default
+
+# 3. Execute the Import command directly within the Container environment
+oc exec -n default $POD_NAME -- mongoimport --db movieCatalogService --collection movies --file /tmp/movies.json
+----
+
+---
+
+== 4. Connectivity & Verification
+
+To verify data integrity from a Windows workstation using GUI tools like **MongoDB Compass**, I utilize the Port Forwarding mechanism.
+
+[source,powershell]
+----
+# Establish a network tunnel from local machine to the Cluster Service
+oc port-forward svc/mongodb 27017:27017 -n default
+----
+
+
+
+---
+
+== 5. Backend Integration & Service Discovery
+
+=== 5.1. Zero-Config Connectivity Logic
+In a Kubernetes-native architecture, microservices communicate via internal DNS rather than volatile IPs. I leverage the cluster's DNS to allow the Backend to automatically discover MongoDB using the service name (`mongodb`).
+
+[source,yaml]
+----
+# Spring Boot Configuration (application-prod.yml)
+spring:
+  data:
+    mongodb:
+      uri: mongodb://mongodb:27017/movieCatalogService
+----
+
+=== 5.2. Service Discovery vs. Consul
+By deploying on Kubernetes, I replaced the need for external tools like Consul:
+* **Service Discovery:** Handled natively by **Kube-DNS**.
+* **Load Balancing:** Managed by the Kubernetes Service abstraction.
+* **Simplicity:** Reduces system overhead and architectural complexity.
+
+
+
+---
+
+== 6. Conclusion
+The workflows demonstrated above highlight core technical competencies:
+
+[cols="1,3"]
+|===
+| Skill | Technical Description
+
+| **RBAC & Security** | Deep understanding of Kubeconfig structures and OpenShift/K8s permission hierarchies.
+| **IaC** | Infrastructure deployment using professional YAML Manifests.
+| **Troubleshooting** | Proficiency in Log retrieval and resolving startup errors (e.g., CrashLoopBackOff).
+| **Networking** | Mastery of K8s Service Discovery, internal DNS, and Port Forwarding.
+|===
